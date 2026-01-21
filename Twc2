@@ -1,0 +1,107 @@
+/**
+ * The Weighted Coin - Story Engine
+ * Handles navigation, rendering, and state management
+ */
+
+// Render a story section
+function renderSection(sectionId) {
+    const section = storyData[sectionId];
+    if (!section) {
+        console.error('Section not found:', sectionId);
+        return;
+    }
+
+    const container = document.getElementById('story-container');
+    
+    let html = `<div class="story-card">`;
+    
+    // Add image if specified
+    if (section.image) {
+        html += `<div class="scene-image">`;
+        html += `
+            <img src="${IMAGE_FOLDER}${section.image}" 
+                 alt="${section.title}"
+                 onerror="this.parentElement.innerHTML='<div class=\\'image-placeholder\\'>Scene Illustration: ${section.title}</div>'">
+        `;
+        html += `</div>`;
+    }
+    
+    html += `
+        <h2 class="section-title">${section.title}</h2>
+        <div class="story-content">
+            ${section.content}
+        </div>
+    `;
+
+    // Add choices if they exist
+    if (section.choices && section.choices.length > 0) {
+        html += '<div class="choices">';
+        section.choices.forEach(choice => {
+            html += `
+                <button class="choice-button" onclick="makeChoice('${choice.next}')">
+                    <span class="choice-label">[${choice.label}]</span>
+                    ${choice.text}
+                </button>
+            `;
+        });
+        html += '</div>';
+    }
+
+    // Add ending badge if this is an ending
+    if (section.isEnding) {
+        html += `<div class="ending-badge">${section.endingTitle || 'THE END'}</div>`;
+    }
+
+    // Add navigation buttons
+    html += `
+        <div class="navigation">
+            <button class="nav-button" onclick="restart()">↻ Start Over</button>
+        </div>
+    </div>`;
+    
+    container.innerHTML = html;
+    
+    // Update progress indicator
+    document.getElementById('section-name').textContent = section.title;
+    
+    // Scroll to top smoothly
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    
+    // Save progress to localStorage (optional)
+    try {
+        localStorage.setItem('weighted-coin-current-section', sectionId);
+    } catch (e) {
+        // localStorage might be disabled, that's okay
+    }
+}
+
+// Navigate to the next section
+function makeChoice(nextSection) {
+    renderSection(nextSection);
+}
+
+// Restart the story
+function restart() {
+    renderSection('opening');
+}
+
+// Try to resume from last position
+function tryResume() {
+    try {
+        const lastSection = localStorage.getItem('weighted-coin-current-section');
+        if (lastSection && storyData[lastSection]) {
+            if (confirm('Would you like to resume from where you left off?')) {
+                renderSection(lastSection);
+                return;
+            }
+        }
+    } catch (e) {
+        // localStorage not available, just start fresh
+    }
+    renderSection('opening');
+}
+
+// Initialize when page loads
+document.addEventListener('DOMContentLoaded', () => {
+    tryResume(); 
+});
